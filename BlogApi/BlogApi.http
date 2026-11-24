@@ -1,0 +1,128 @@
+@BlogApi_HostAddress = http://localhost:5217
+
+GET {{BlogApi_HostAddress}}/api/posts
+
+###
+
+GET {{BlogApi_HostAddress}}/api/posts/4
+
+###
+
+GET {{BlogApi_HostAddress}}/api/posts/search?title=пост
+
+###
+
+POST {{BlogApi_HostAddress}}/api/posts
+Content-Type: application/json
+
+{
+  "title": "М",
+  "content": "В"
+}
+
+###
+
+PUT {{BlogApi_HostAddress}}/api/posts/1
+Content-Type: application/json
+
+{
+  "title": "Оновлений заголовок",
+  "content": "Оновлений текст"
+}
+
+###
+
+DELETE {{BlogApi_HostAddress}}/api/posts/1
+
+### 1. Порожній заголовок
+POST {{BlogApi_HostAddress}}/api/posts
+Content-Type: application/json
+
+{
+  "title": "",
+  "content": "Текст"
+}
+
+### 2. Заголовок із 2 символів
+POST {{BlogApi_HostAddress}}/api/posts
+Content-Type: application/json
+
+{
+  "title": "Ab",
+  "content": "Текст"
+}
+
+### 3. Спроба підставити свій id
+POST {{BlogApi_HostAddress}}/api/posts
+Content-Type: application/json
+
+{
+  "id": 999,
+  "title": "Нормальний заголовок",
+  "content": "Текст"
+}
+
+###                                                 ===== КОМЕНТАРІ =====
+
+### 1. Створити пост для тестів
+POST {{BlogApi_HostAddress}}/api/posts
+Content-Type: application/json
+
+{
+  "title": "Пост для коментарів",
+  "content": "Тут будемо тестувати коментарі"
+}
+
+### 2. Додати перший коментар (замініть 1 на id поста з відповіді вище)
+POST {{BlogApi_HostAddress}}/api/posts/5/comments
+Content-Type: application/json
+
+{
+  "author": "Віталій",
+  "text": "Чудовий пост!"
+}
+
+### 3. Додати другий коментар
+POST {{BlogApi_HostAddress}}/api/posts/5/comments
+Content-Type: application/json
+
+{
+  "author": "Олена",
+  "text": "Дякую, було корисно"
+}
+
+### 4. Отримати всі коментарі поста
+GET {{BlogApi_HostAddress}}/api/posts/5/comments
+
+### 5. Отримати пост разом із коментарями (Include)
+GET {{BlogApi_HostAddress}}/api/posts/5
+
+### 6. Валідація: порожній автор і порожній текст (очікуємо 400)
+POST {{BlogApi_HostAddress}}/api/posts/4/comments
+Content-Type: application/json
+
+{
+  "author": "",
+  "text": ""
+}
+
+### 7. Коментар до неіснуючого поста (очікуємо 404)
+POST {{BlogApi_HostAddress}}/api/posts/999/comments
+Content-Type: application/json
+
+{
+  "author": "Віталій",
+  "text": "Цей пост не існує"
+}
+
+### 8. Коментарі неіснуючого поста (очікуємо 404)
+GET {{BlogApi_HostAddress}}/api/posts/999/comments
+
+### 9. Видалити коментар (замініть 1 на id коментаря)
+DELETE {{BlogApi_HostAddress}}/api/posts/4/comments/1
+
+### 10. Видалити коментар через "чужий" пост (очікуємо 404)
+DELETE {{BlogApi_HostAddress}}/api/posts/999/comments/2
+
+### 11. Каскадне видалення: видалити пост разом із коментарями
+DELETE {{BlogApi_HostAddress}}/api/posts/4
