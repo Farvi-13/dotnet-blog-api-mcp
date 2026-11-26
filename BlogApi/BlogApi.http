@@ -126,3 +126,135 @@ DELETE {{BlogApi_HostAddress}}/api/posts/999/comments/2
 
 ### 11. Каскадне видалення: видалити пост разом із коментарями
 DELETE {{BlogApi_HostAddress}}/api/posts/4
+
+
+###                                                        ===== AUTH =====
+
+### Реєстрація
+POST {{BlogApi_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "vitalii@example.com",
+  "password": "SuperSecret123"
+}
+
+### Повторна реєстрація з тим самим email (очікуємо 409)
+POST {{BlogApi_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "Vitalii@Example.com",
+  "password": "SuperSecret123"
+}
+
+### Логін — токен зберігається в змінну token
+POST {{BlogApi_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "vitalii@example.com",
+  "password": "SuperSecret123"
+}
+
+> {%
+    client.global.set("token", response.body.token);
+%}
+
+### Неправильний пароль (очікуємо 401)
+POST {{BlogApi_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "vitalii@example.com",
+  "password": "WrongPassword"
+}
+
+### /me без токена (очікуємо 401)
+GET {{BlogApi_HostAddress}}/api/auth/me
+
+### /me з токеном (очікуємо 200)
+GET {{BlogApi_HostAddress}}/api/auth/me
+Authorization: Bearer {{token}}
+
+###                                                 ===== ПРАВА ДОСТУПУ =====
+
+### Реєстрація першого користувача (токен → token)
+POST {{BlogApi_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "vitalii@example.com",
+  "password": "SuperSecret123"
+}
+
+> {%
+    client.global.set("token", response.body.token);
+%}
+
+### Реєстрація другого користувача (токен → token2)
+POST {{BlogApi_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "olena@example.com",
+  "password": "SuperSecret123"
+}
+
+> {%
+    client.global.set("token2", response.body.token);
+%}
+
+### Створення поста без токена (очікуємо 401)
+POST {{BlogApi_HostAddress}}/api/posts
+Content-Type: application/json
+
+{
+  "title": "Без токена",
+  "content": "Текст"
+}
+
+### Створення поста першим користувачем (id → postId)
+POST {{BlogApi_HostAddress}}/api/posts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Пост Віталія",
+  "content": "Текст"
+}
+
+> {%
+    client.global.set("postId", response.body.id);
+%}
+
+### Редагування ЧУЖОГО поста другим користувачем (очікуємо 403)
+PUT {{BlogApi_HostAddress}}/api/posts/{{postId}}
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+
+{
+  "title": "Зламано!",
+  "content": "Хе-хе"
+}
+
+### Редагування власного поста (очікуємо 204)
+PUT {{BlogApi_HostAddress}}/api/posts/{{postId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Оновлений пост Віталія",
+  "content": "Новий текст"
+}
+
+### Читання без токена (очікуємо 200)
+GET {{BlogApi_HostAddress}}/api/posts/{{postId}}
+
+### Видалення ЧУЖОГО поста (очікуємо 403)
+DELETE {{BlogApi_HostAddress}}/api/posts/{{postId}}
+Authorization: Bearer {{token2}}
+
+### Видалення власного поста (очікуємо 204)
+DELETE {{BlogApi_HostAddress}}/api/posts/{{postId}}
+Authorization: Bearer {{token}}

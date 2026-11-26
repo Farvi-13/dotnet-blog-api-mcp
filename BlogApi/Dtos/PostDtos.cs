@@ -25,11 +25,12 @@ public record UpdatePostRequest
 }
 
 // Що API повертає клієнту
-public record PostResponse(int Id, string Title, string Content, DateTime CreatedAt);
+public record PostResponse(int Id, string Title, string Content, DateTime CreatedAt, int AuthorId);
 
 public record PostDetailsResponse(
     int Id,
     string Title,
     string Content,
     DateTime CreatedAt,
+    int AuthorId,
     List<CommentResponse> Comments);

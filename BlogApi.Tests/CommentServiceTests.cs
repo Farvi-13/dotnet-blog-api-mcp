@@ -40,7 +40,18 @@ public class CommentServiceTests : IDisposable
     // Допоміжний метод, щоб не дублювати код
     private async Task<Post> CreatePostAsync()
     {
-        var post = new Post { Title = "Тестовий пост", Content = "Текст", CreatedAt = DateTime.UtcNow };
+        var post = new Post
+        {
+            Title = "Тестовий пост", 
+            Content = "Текст", 
+            CreatedAt = DateTime.UtcNow,
+            Author = new User
+            {
+                Email = $"{Guid.NewGuid()}@test.com",
+                PasswordHash = "hash",
+                CreatedAt = DateTime.UtcNow
+            }
+        };
         _db.Posts.Add(post);
         await _db.SaveChangesAsync();
         return post;

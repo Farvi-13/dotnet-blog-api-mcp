@@ -6,7 +6,7 @@ public static class PostMappings
 {
     public static PostResponse ToResponse(this Post post)
     {
-        return new PostResponse(post.Id, post.Title, post.Content, post.CreatedAt);
+        return new PostResponse(post.Id, post.Title, post.Content, post.CreatedAt, post.AuthorId);
     }
     
     public static CommentResponse ToResponse(this Comment comment)
@@ -21,6 +21,7 @@ public static class PostMappings
             post.Title,
             post.Content,
             post.CreatedAt,
+            post.AuthorId,
             post.Comments.Select(c => c.ToResponse()).ToList());
     }
 }

@@ -14,4 +14,7 @@ public class Post
     public DateTime CreatedAt { get; set; }
     
     public List<Comment> Comments { get; set; } = new();
+    
+    public int AuthorId { get; set; }
+    public User Author { get; set; } = null!;
 }

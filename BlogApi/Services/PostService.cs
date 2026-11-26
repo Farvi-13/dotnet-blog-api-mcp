@@ -37,13 +37,14 @@ public class PostService : IPostService
             .ToListAsync();
     }
     
-    public async Task<PostResponse> CreateAsync(CreatePostRequest request)
+    public async Task<PostResponse> CreateAsync(CreatePostRequest request, int authorId)
     {
         var post = new Post
         {
             Title = request.Title,
             Content = request.Content,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            AuthorId = authorId
         };
 
         _db.Posts.Add(post);              // Add не звертається до БД, тому без await
@@ -51,24 +52,32 @@ public class PostService : IPostService
         return post.ToResponse();
     }
     
-    public async Task<bool> UpdateAsync(int id, UpdatePostRequest request)
+    public async Task<OperationResult> UpdateAsync(int id, UpdatePostRequest request, int  userId)
     {
         var post = await _db.Posts.FindAsync(id);
-        if (post is null) return false;
+        if (post is null) 
+            return OperationResult.NotFound;
+        
+        if (post.AuthorId != userId)
+            return OperationResult.Forbidden;
 
         post.Title = request.Title;
         post.Content = request.Content;
         await _db.SaveChangesAsync();
-        return true;
+        return OperationResult.Success;
     }
     
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<OperationResult> DeleteAsync(int id,  int userId)
     {
         var post = await _db.Posts.FindAsync(id);
-        if (post is null) return false;
+        if (post is null) 
+            return OperationResult.NotFound;
+        
+        if (post.AuthorId != userId)
+            return OperationResult.Forbidden;
 
         _db.Posts.Remove(post);
         await _db.SaveChangesAsync();
-        return true;
+        return OperationResult.Success;
     }
 }

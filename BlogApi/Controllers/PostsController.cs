@@ -1,11 +1,14 @@
 ﻿using BlogApi.Dtos;
 using BlogApi.Services;
 using Microsoft.AspNetCore.Mvc;
+using BlogApi.Auth;
+using Microsoft.AspNetCore.Authorization;
 
 namespace BlogApi.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class PostsController : ControllerBase
 {
     private readonly IPostService _postService;
@@ -16,6 +19,7 @@ public class PostsController : ControllerBase
     }
     
     // GET api/posts
+    [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<IEnumerable<PostResponse>>> GetAll()
     {
@@ -23,6 +27,7 @@ public class PostsController : ControllerBase
     }
     
     // GET api/posts/5
+    [AllowAnonymous]
     [HttpGet("{id:int}")]
     public async Task<ActionResult<PostDetailsResponse>> GetById(int id)
     {
@@ -34,6 +39,7 @@ public class PostsController : ControllerBase
     }
     
     // GET api/posts/search?title=пост
+    [AllowAnonymous]
     [HttpGet("search")]
     public async Task<ActionResult<IEnumerable<PostResponse>>> GetByTitle([FromQuery] string title)
     {
@@ -46,7 +52,7 @@ public class PostsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<PostResponse>> Create(CreatePostRequest request)
     {
-        var created = await _postService.CreateAsync(request);
+        var created = await _postService.CreateAsync(request, User.GetUserId());
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
     
@@ -54,19 +60,27 @@ public class PostsController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, UpdatePostRequest request)
     {
-        if (!await _postService.UpdateAsync(id, request))
-            return NotFound();
-        
-        return NoContent();
+        var result = await _postService.UpdateAsync(id, request, User.GetUserId());
+
+        return result switch
+        {
+            OperationResult.NotFound => NotFound(),
+            OperationResult.Forbidden => Forbid(),
+            _ => NoContent()
+        };
     }
     
     // DELETE api/posts/5
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
-        if (!await _postService.DeleteAsync(id))
-            return NotFound();
-
-        return NoContent();
+        var result = await _postService.DeleteAsync(id, User.GetUserId());
+            
+        return result switch
+        {
+            OperationResult.NotFound => NotFound(),
+            OperationResult.Forbidden => Forbid(),
+            _ => NoContent()
+        };
     }
 }
