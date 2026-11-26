@@ -1,0 +1,15 @@
+﻿services:
+  api:
+    build: ./BlogApi
+    ports:
+      - "8080:8080"
+    environment:
+      - ConnectionStrings__Default=Data Source=/data/blog.db
+      - Jwt__Key=${JWT_KEY:?Вкажіть JWT_KEY у файлі .env}
+    volumes:
+      - blog-data:/data
+
+
+
+volumes:
+  blog-data:
