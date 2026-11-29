@@ -120,4 +120,34 @@ public class PostServiceTests : IDisposable
         Assert.Equal(third.Id, result[0].Id);
         Assert.Equal(second.Id, result[1].Id);
     }
+
+    [Fact]
+    public async Task GetByIdAsync_PostReadFromDb_CreatedAtIsUtc()
+    {
+        // Arrange
+        var post = await CreatePostAsync("Пост", "Текст");
+        _db.ChangeTracker.Clear();   // інакше EF поверне вже відстежуваний об'єкт, а не прочитаний з бази
+
+        // Act
+        var result = await _service.GetByIdAsync(post.Id);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(DateTimeKind.Utc, result.CreatedAt.Kind);
+    }
+
+    [Fact]
+    public async Task SearchAsync_ProjectionFromDb_CreatedAtIsUtc()
+    {
+        // Arrange
+        await CreatePostAsync("Пост для пошуку", "Текст");
+        _db.ChangeTracker.Clear();
+
+        // Act — проєкція одразу в DTO, без матеріалізації сутності
+        var result = (await _service.SearchAsync("пошуку", 10)).ToList();
+
+        // Assert
+        var found = Assert.Single(result);
+        Assert.Equal(DateTimeKind.Utc, found.CreatedAt.Kind);
+    }
 }

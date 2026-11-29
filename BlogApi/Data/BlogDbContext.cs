@@ -13,6 +13,14 @@ public class BlogDbContext : DbContext
     public DbSet<Comment> Comments => Set<Comment>();
     public DbSet<User> Users => Set<User>();
     
+    // Глобальні правила для всіх сутностей
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // Усі DateTime читаються з бази з Kind = Utc.
+        // Для DateTime? (поки таких властивостей немає) знадобиться окремий Properties<DateTime?>()
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Comment>()
