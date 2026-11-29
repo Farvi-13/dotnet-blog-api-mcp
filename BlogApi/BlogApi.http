@@ -258,3 +258,78 @@ Authorization: Bearer {{token2}}
 ### Видалення власного поста (очікуємо 204)
 DELETE {{BlogApi_HostAddress}}/api/posts/{{postId}}
 Authorization: Bearer {{token}}
+
+###                                                        ===== MCP =====
+# Потрібні token і token2 із секції «ПРАВА ДОСТУПУ».
+# Відповіді приходять у форматі SSE (event: message / data: {...}),
+# тому id поста з create_post треба вписати вручну в наступні запити (замість 1).
+
+### tools/list без токена (очікуємо 401)
+POST {{BlogApi_HostAddress}}/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }
+
+### tools/list з токеном (очікуємо 4 інструменти)
+POST {{BlogApi_HostAddress}}/mcp
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }
+
+### create_post (у відповіді — створений пост з id)
+POST {{BlogApi_HostAddress}}/mcp
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+  "params": { "name": "create_post", "arguments": { "title": "Пост через MCP", "content": "Текст поста" } }
+}
+
+### search_posts (пошук у title і content, чутливий до регістру)
+POST {{BlogApi_HostAddress}}/mcp
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+  "params": { "name": "search_posts", "arguments": { "query": "MCP", "limit": 5 } }
+}
+
+### get_post (пост без коментарів)
+POST {{BlogApi_HostAddress}}/mcp
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0", "id": 4, "method": "tools/call",
+  "params": { "name": "get_post", "arguments": { "id": 1 } }
+}
+
+### update_post автором (очікуємо "Post updated.")
+POST {{BlogApi_HostAddress}}/mcp
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0", "id": 5, "method": "tools/call",
+  "params": { "name": "update_post", "arguments": { "id": 1, "title": "Оновлено через MCP", "content": "Новий текст" } }
+}
+
+### update_post ЧУЖОГО поста (очікуємо isError: true, "Only the author can update this post.")
+POST {{BlogApi_HostAddress}}/mcp
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0", "id": 6, "method": "tools/call",
+  "params": { "name": "update_post", "arguments": { "id": 1, "title": "Зламано!", "content": "Хе-хе" } }
+}
