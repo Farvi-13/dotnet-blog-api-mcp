@@ -27,6 +27,9 @@ public record UpdatePostRequest
 // Що API повертає клієнту
 public record PostResponse(int Id, string Title, string Content, DateTime CreatedAt, int AuthorId);
 
+// Короткий результат пошуку (без контенту)
+public record PostSummaryResponse(int Id, string Title, DateTime CreatedAt);
+
 public record PostDetailsResponse(
     int Id,
     string Title,

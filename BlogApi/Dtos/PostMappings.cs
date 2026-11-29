@@ -24,4 +24,10 @@ public static class PostMappings
             post.AuthorId,
             post.Comments.Select(c => c.ToResponse()).ToList());
     }
+
+    // Відкидає коментарі, залишаючи лише дані поста
+    public static PostResponse ToResponse(this PostDetailsResponse post)
+    {
+        return new PostResponse(post.Id, post.Title, post.Content, post.CreatedAt, post.AuthorId);
+    }
 }

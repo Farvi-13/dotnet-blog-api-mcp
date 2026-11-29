@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using BlogApi.Data;
+using BlogApi.Mcp;
 using BlogApi.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -49,6 +50,13 @@ builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
+// MCP-сервер. Stateless: кожен виклик — окремий HTTP-запит зі своїм User і scoped DbContext
+builder.Services.AddHttpContextAccessor();
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<PostTools>();
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -71,6 +79,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapMcp("/mcp").RequireAuthorization();
 
 app.Run();
 
