@@ -47,7 +47,7 @@ public class PostTools
         IPostService postService,
         IHttpContextAccessor httpContextAccessor,
         [Description("Post title (3-200 characters).")] string title,
-        [Description("Post content.")] string content)
+        [Description("Post content (up to 20000 characters).")] string content)
     {
         var request = new CreatePostRequest { Title = title, Content = content };
         Validate(request);
@@ -64,7 +64,7 @@ public class PostTools
         IHttpContextAccessor httpContextAccessor,
         [Description("Post id.")] int id,
         [Description("New post title (3-200 characters).")] string title,
-        [Description("New post content.")] string content)
+        [Description("New post content (up to 20000 characters).")] string content)
     {
         var request = new UpdatePostRequest { Title = title, Content = content };
         Validate(request);

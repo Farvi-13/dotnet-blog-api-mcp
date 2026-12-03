@@ -1,5 +1,7 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using BlogApi.Auth;
+using Microsoft.Extensions.Options;
 using BlogApi.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -23,14 +25,21 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddProblemDetails();
 
-// Налаштування JWT
-builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
-var jwtOptions = builder.Configuration.GetSection("Jwt").Get<JwtOptions>()!;
+// Налаштування JWT. ValidateOnStart — помилка конфігурації видно одразу при запуску
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection("Jwt"))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+    .AddJwtBearer();
+
+// JwtBearer бере вже провалідовані JwtOptions з DI
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((options, jwt) =>
     {
+        var jwtOptions = jwt.Value;
         options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -44,6 +53,21 @@ builder.Services
         };
     });
 builder.Services.AddAuthorization();
+
+// Обмеження частоти запитів на вхід і реєстрацію (захист від перебору паролів)
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(RateLimitPolicies.Auth, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
 
 // Сервіси автентифікації
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
@@ -77,6 +101,8 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseRateLimiter();
 
 app.MapControllers();
 app.MapMcp("/mcp").RequireAuthorization();

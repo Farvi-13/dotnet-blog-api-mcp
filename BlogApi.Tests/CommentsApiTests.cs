@@ -87,4 +87,60 @@ public class CommentsApiTests : IDisposable
         Assert.Contains(details.Comments, c => c.Author == "Віталій");
         Assert.Contains(details.Comments, c => c.Author == "Олена");
     }
+
+    [Fact]
+    public async Task GetPost_CommentsOrderedByCreation()
+    {
+        // Arrange
+        var post = await CreatePostAsync();
+        var commentsUrl = $"/api/posts/{post.Id}/comments";
+        foreach (var text in new[] { "Перший", "Другий", "Третій" })
+        {
+            var r = await _client.PostAsJsonAsync(commentsUrl, new CreateCommentRequest { Author = "Гість", Text = text });
+            r.EnsureSuccessStatusCode();
+        }
+
+        // Act
+        var details = await _client.GetFromJsonAsync<PostDetailsResponse>($"/api/posts/{post.Id}");
+        var list = await _client.GetFromJsonAsync<List<CommentResponse>>(commentsUrl);
+
+        // Assert — і в деталях поста, і в окремому списку порядок однаковий
+        Assert.Equal(new[] { "Перший", "Другий", "Третій" }, details!.Comments.Select(c => c.Text));
+        Assert.Equal(new[] { "Перший", "Другий", "Третій" }, list!.Select(c => c.Text));
+    }
+
+    [Fact]
+    public async Task DeleteComment_Exists_Returns204AndRemovesIt()
+    {
+        // Arrange
+        var post = await CreatePostAsync();
+        var createResponse = await _client.PostAsJsonAsync($"/api/posts/{post.Id}/comments",
+            new CreateCommentRequest { Author = "Гість", Text = "Видали мене" });
+        var comment = await createResponse.Content.ReadFromJsonAsync<CommentResponse>();
+
+        // Act
+        var response = await _client.DeleteAsync($"/api/posts/{post.Id}/comments/{comment!.Id}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var remaining = await _client.GetFromJsonAsync<List<CommentResponse>>($"/api/posts/{post.Id}/comments");
+        Assert.Empty(remaining!);
+    }
+
+    [Fact]
+    public async Task DeleteComment_WrongPostId_Returns404()
+    {
+        // Arrange — коментар належить першому посту, а видаляємо через другий
+        var post = await CreatePostAsync();
+        var otherPost = await CreatePostAsync();
+        var createResponse = await _client.PostAsJsonAsync($"/api/posts/{post.Id}/comments",
+            new CreateCommentRequest { Author = "Гість", Text = "Коментар" });
+        var comment = await createResponse.Content.ReadFromJsonAsync<CommentResponse>();
+
+        // Act
+        var response = await _client.DeleteAsync($"/api/posts/{otherPost.Id}/comments/{comment!.Id}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }

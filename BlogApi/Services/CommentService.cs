@@ -23,6 +23,7 @@ public class CommentService : ICommentService
         return await _db.Comments
             .Where(c => c.PostId == postId)
             .OrderBy(c => c.CreatedAt)
+            .ThenBy(c => c.Id)          // стабільний порядок для однакового часу
             .Select(c => c.ToResponse())
             .ToListAsync();
     }

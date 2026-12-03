@@ -9,6 +9,10 @@ public class User
     [MaxLength(256)]
     public string Email { get; set; } = string.Empty;
 
+    // Ім'я, яке показується як автор постів (не унікальне)
+    [MaxLength(50)]
+    public string DisplayName { get; set; } = string.Empty;
+
     public string PasswordHash { get; set; } = string.Empty;
 
     public DateTime CreatedAt { get; set; }

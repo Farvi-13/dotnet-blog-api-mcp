@@ -6,10 +6,16 @@ namespace BlogApi.Tests;
 
 public static class TestHelpers
 {
-    // Реєструє користувача і додає його токен до всіх наступних запитів клієнта
-    public static async Task AuthenticateAsync(this HttpClient client, string email = "test@example.com")
+    public const string TestPassword = "TestPassword123";
+
+    // Реєструє користувача і додає його токен до всіх наступних запитів клієнта.
+    // Повторний виклик з іншим email перемикає клієнта на іншого користувача.
+    public static async Task AuthenticateAsync(
+        this HttpClient client,
+        string email = "test@example.com",
+        string displayName = "Test User")
     {
-        var request = new RegisterRequest { Email = email, Password = "TestPassword123" };
+        var request = new RegisterRequest { Email = email, DisplayName = displayName, Password = TestPassword };
         var response = await client.PostAsJsonAsync("/api/auth/register", request);
         response.EnsureSuccessStatusCode();
 

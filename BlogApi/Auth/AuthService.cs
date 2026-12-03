@@ -2,6 +2,7 @@
 using BlogApi.Dtos;
 using BlogApi.Models;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace BlogApi.Auth;
@@ -14,6 +15,9 @@ public interface IAuthService
 
 public class AuthService : IAuthService
 {
+    // SQLITE_CONSTRAINT — порушення обмеження (тут — унікального індексу на Email)
+    private const int SqliteConstraintError = 19;
+
     private readonly BlogDbContext _db;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly ITokenService _tokenService;
@@ -33,11 +37,24 @@ public class AuthService : IAuthService
         if (await _db.Users.AnyAsync(u => u.Email == email))
             return null;
 
-        var user = new User { Email = email, CreatedAt = DateTime.UtcNow };
+        var user = new User
+        {
+            Email = email,
+            DisplayName = request.DisplayName.Trim(),
+            CreatedAt = DateTime.UtcNow
+        };
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
 
         _db.Users.Add(user);
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteErrorCode: SqliteConstraintError })
+        {
+            // Паралельний запит встиг зареєструвати цей email між AnyAsync і INSERT — спрацював унікальний індекс
+            return null;
+        }
 
         return _tokenService.CreateToken(user);
     }

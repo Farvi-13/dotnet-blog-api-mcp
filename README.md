@@ -16,7 +16,10 @@ BlogApi is a blog backend built with ASP.NET Core and .NET 10. It supports user 
 ## Features
 
 - Register, log in and get the current user (`/api/auth/register`, `/api/auth/login`, `/api/auth/me`). Login returns a JWT valid for 60 minutes.
+  - Registration takes `email`, `displayName` (2–50 characters) and `password` (8+ characters).
+  - Login and register are rate-limited to 10 requests per minute per IP (429 above that).
 - Posts (`/api/posts`): list, get by id (with comments), search by title (`/api/posts/search?title=...`), create, update, delete.
+  - Responses include `authorName` and `updatedAt` (`null` until the post is edited). Content is limited to 20,000 characters.
   - Reads are anonymous; writes require a token.
   - Only the post's author can update or delete it.
 - Comments (`/api/posts/{postId}/comments`): list, add, delete.

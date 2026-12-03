@@ -17,23 +17,24 @@ public class PostService : IPostService
     public async Task<IEnumerable<PostResponse>> GetAllAsync()
     {
         return await _db.Posts
-            .Select(p => p.ToResponse())
+            .Select(PostMappings.ResponseProjection)
             .ToListAsync();
     }
-    
+
     public async Task<PostDetailsResponse?> GetByIdAsync(int id)
     {
         var post = await _db.Posts
-            .Include(p => p.Comments)
+            .Include(p => p.Author)
+            .Include(p => p.Comments.OrderBy(c => c.CreatedAt).ThenBy(c => c.Id))
             .FirstOrDefaultAsync(p => p.Id == id);
         return post?.ToDetailsResponse();
     }
-    
+
     public async Task<IEnumerable<PostResponse>> SearchByTitleAsync(string title)
     {
         return await _db.Posts
             .Where(p => p.Title.Contains(title))
-            .Select(p => p.ToResponse())
+            .Select(PostMappings.ResponseProjection)
             .ToListAsync();
     }
     
@@ -62,6 +63,9 @@ public class PostService : IPostService
 
         _db.Posts.Add(post);              // Add не звертається до БД, тому без await
         await _db.SaveChangesAsync();     // а тут іде INSERT у базу
+
+        // Автор потрібен для AuthorName у відповіді
+        await _db.Entry(post).Reference(p => p.Author).LoadAsync();
         return post.ToResponse();
     }
     
@@ -76,6 +80,7 @@ public class PostService : IPostService
 
         post.Title = request.Title;
         post.Content = request.Content;
+        post.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         return OperationResult.Success;
     }

@@ -136,6 +136,7 @@ Content-Type: application/json
 
 {
   "email": "vitalii@example.com",
+  "displayName": "Віталій",
   "password": "SuperSecret123"
 }
 
@@ -145,6 +146,16 @@ Content-Type: application/json
 
 {
   "email": "Vitalii@Example.com",
+  "displayName": "Віталій",
+  "password": "SuperSecret123"
+}
+
+### Реєстрація без displayName (очікуємо 400)
+POST {{BlogApi_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "noname@example.com",
   "password": "SuperSecret123"
 }
 
@@ -170,6 +181,8 @@ Content-Type: application/json
   "password": "WrongPassword"
 }
 
+### Rate limit: понад 10 запитів на login/register за хвилину з однієї IP → 429
+
 ### /me без токена (очікуємо 401)
 GET {{BlogApi_HostAddress}}/api/auth/me
 
@@ -185,6 +198,7 @@ Content-Type: application/json
 
 {
   "email": "vitalii@example.com",
+  "displayName": "Віталій",
   "password": "SuperSecret123"
 }
 
@@ -198,6 +212,7 @@ Content-Type: application/json
 
 {
   "email": "olena@example.com",
+  "displayName": "Олена",
   "password": "SuperSecret123"
 }
 

@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using BlogApi.Models;
 
 namespace BlogApi.Dtos;
 
@@ -8,8 +9,9 @@ public record CreatePostRequest
     [Required]
     [StringLength(200, MinimumLength = 3)]
     public string Title { get; init; } = string.Empty;
-    
+
     [Required]
+    [StringLength(Post.ContentMaxLength)]
     public string Content { get; init; } = string.Empty;
 }
 
@@ -21,11 +23,19 @@ public record UpdatePostRequest
     public string Title { get; init; } = string.Empty;
 
     [Required]
+    [StringLength(Post.ContentMaxLength)]
     public string Content { get; init; } = string.Empty;
 }
 
 // Що API повертає клієнту
-public record PostResponse(int Id, string Title, string Content, DateTime CreatedAt, int AuthorId);
+public record PostResponse(
+    int Id,
+    string Title,
+    string Content,
+    DateTime CreatedAt,
+    DateTime? UpdatedAt,
+    int AuthorId,
+    string AuthorName);
 
 // Короткий результат пошуку (без контенту)
 public record PostSummaryResponse(int Id, string Title, DateTime CreatedAt);
@@ -35,5 +45,7 @@ public record PostDetailsResponse(
     string Title,
     string Content,
     DateTime CreatedAt,
+    DateTime? UpdatedAt,
     int AuthorId,
+    string AuthorName,
     List<CommentResponse> Comments);

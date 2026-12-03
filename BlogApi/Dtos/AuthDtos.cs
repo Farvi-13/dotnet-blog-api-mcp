@@ -9,6 +9,10 @@ public record RegisterRequest
     public string Email { get; init; } = string.Empty;
 
     [Required]
+    [StringLength(50, MinimumLength = 2)]
+    public string DisplayName { get; init; } = string.Empty;
+
+    [Required]
     [MinLength(8)]
     public string Password { get; init; } = string.Empty;
 }

@@ -1,4 +1,5 @@
 using BlogApi.Data;
+using BlogApi.Dtos;
 using BlogApi.Models;
 using BlogApi.Services;
 using Microsoft.Data.Sqlite;
@@ -30,6 +31,7 @@ public class PostServiceTests : IDisposable
         _author = new User
         {
             Email = $"{Guid.NewGuid()}@test.com",
+            DisplayName = "Автор",
             PasswordHash = "hash",
             CreatedAt = DateTime.UtcNow
         };
@@ -149,5 +151,60 @@ public class PostServiceTests : IDisposable
         // Assert
         var found = Assert.Single(result);
         Assert.Equal(DateTimeKind.Utc, found.CreatedAt.Kind);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_ReturnsAuthorNameAndNullUpdatedAt()
+    {
+        // Arrange
+        var post = await CreatePostAsync("Пост", "Текст");
+        _db.ChangeTracker.Clear();
+
+        // Act
+        var result = await _service.GetByIdAsync(post.Id);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal("Автор", result.AuthorName);
+        Assert.Null(result.UpdatedAt);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ByAuthor_SetsUpdatedAtUtc()
+    {
+        // Arrange
+        var post = await CreatePostAsync("Пост", "Текст");
+        var request = new UpdatePostRequest { Title = "Новий заголовок", Content = "Новий текст" };
+
+        // Act
+        var result = await _service.UpdateAsync(post.Id, request, _author.Id);
+        _db.ChangeTracker.Clear();   // читаємо з бази, щоб перевірити конвертер для DateTime?
+        var updated = await _service.GetByIdAsync(post.Id);
+
+        // Assert
+        Assert.Equal(OperationResult.Success, result);
+        Assert.NotNull(updated);
+        Assert.NotNull(updated.UpdatedAt);
+        Assert.Equal(DateTimeKind.Utc, updated.UpdatedAt.Value.Kind);
+        Assert.Equal("Новий заголовок", updated.Title);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ByOtherUser_ReturnsForbiddenAndDoesNotChange()
+    {
+        // Arrange
+        var post = await CreatePostAsync("Пост", "Текст");
+        var request = new UpdatePostRequest { Title = "Чужа правка", Content = "Текст" };
+
+        // Act
+        var result = await _service.UpdateAsync(post.Id, request, _author.Id + 1);
+        _db.ChangeTracker.Clear();
+        var unchanged = await _service.GetByIdAsync(post.Id);
+
+        // Assert
+        Assert.Equal(OperationResult.Forbidden, result);
+        Assert.NotNull(unchanged);
+        Assert.Equal("Пост", unchanged.Title);
+        Assert.Null(unchanged.UpdatedAt);
     }
 }
