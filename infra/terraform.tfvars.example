@@ -1,0 +1,14 @@
+# Скопіюйте у terraform.tfvars (він у .gitignore) і змініть значення.
+
+# Префікс імен і тег project: 2-10 малих літер або цифр
+project = "blogapi"
+
+# dev, staging або prod
+environment = "dev"
+
+# Регіон Azure
+location = "denmarkeast"
+
+# Обов'язково: версія (1.0.0) або хеш коміту. latest заборонено:
+# Terraform не побачить зміни образу і відкат стане неможливим
+image_tag = "1.0.0"

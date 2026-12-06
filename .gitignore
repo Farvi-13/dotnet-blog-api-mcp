@@ -9,3 +9,9 @@ riderModule.iml
 *.db-wal
 *.user
 .idea/
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+terraform.tfvars
